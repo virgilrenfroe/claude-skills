@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample animation</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b1026;overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Tiny sample: a lit sphere orbiting a ring, with a short tone sequence.
+// ?record=1 starts at once. Sets window.__done = true on the last frame.
+const DURATION = 4.0;
+const record = new URLSearchParams(location.search).get('record') === '1';
+window.__done = false;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){ const d = Math.min(devicePixelRatio, 2); cv.width = innerWidth*d; cv.height = innerHeight*d; }
+addEventListener('resize', resize); resize();
+
+let audio = null;
+function startSound(){
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  audio = new AC();
+  const notes = [220, 277.18, 329.63, 440, 329.63, 277.18, 220, 164.81];
+  notes.forEach((f, i) => {
+    const t = audio.currentTime + 0.05 + i * 0.45;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.45);
+  });
+}
+
+function draw(t){
+  const W = cv.width, H = cv.height, s = Math.min(W, H);
+  const bg = ctx.createRadialGradient(W/2, H*0.45, s*0.05, W/2, H/2, s*0.8);
+  bg.addColorStop(0, '#1a2350'); bg.addColorStop(1, '#070a1a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const a = reduced ? 0.8 : t * 1.6;
+  const cx = W/2 + Math.cos(a) * s*0.28, cy = H/2 + Math.sin(a) * s*0.12;
+  // ring
+  ctx.save(); ctx.translate(W/2, H/2); ctx.scale(1, 0.42);
+  ctx.strokeStyle = 'rgba(185,166,255,0.55)'; ctx.lineWidth = s*0.012;
+  ctx.beginPath(); ctx.arc(0, 0, s*0.28, 0, Math.PI*2); ctx.stroke(); ctx.restore();
+  // sphere with specular highlight
+  const r = s*0.11;
+  const g = ctx.createRadialGradient(cx - r*0.35, cy - r*0.4, r*0.05, cx, cy, r);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, '#5ee7f0'); g.addColorStop(1, '#123a55');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  // label
+  ctx.fillStyle = '#f4f1ea'; ctx.font = '600 ' + Math.round(s*0.05) + 'px sans-serif';
+  ctx.textAlign = 'center'; ctx.fillText('Sample Animation', W/2, H*0.88);
+}
+
+let t0 = null;
+function loop(now){
+  if (t0 === null) t0 = now;
+  const t = (now - t0) / 1000;
+  draw(Math.min(t, DURATION));
+  if (t >= DURATION) { window.__done = true; return; }
+  requestAnimationFrame(loop);
+}
+// Deterministic hook: draw the state at time t (seconds) without running the clock.
+window.__seekLoop = (t) => { draw(Math.min(Math.max(t, 0), DURATION)); };
+function begin(){ startSound(); if (audio && audio.state === 'suspended') audio.resume(); requestAnimationFrame(loop); }
+if (record) begin();
+else { draw(0); addEventListener('pointerdown', begin, { once: true }); }
+</script>
+</body>
+</html>
