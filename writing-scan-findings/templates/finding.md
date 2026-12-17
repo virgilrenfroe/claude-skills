@@ -1,0 +1,13 @@
+<LANE> - Week of <Month D, Year>
+
+<Lead: five <items>, <lanes covered>. The one to act on is <item> (<why, with a number>). Caveat: <what this scan could not confirm>.>
+
+1. <What happened> - <concrete detail: role / price / hiring signal / launch / deadline>, <date>. Source: <url or publication>
+2. ...
+3. ...
+4. ...
+5. ...
+
+Open threads for next window: <thread 1>; <thread 2>. Deadlines inside the window: <date - what closes>.
+
+DRAFT ONLY: <proposed message or application>, approver: <name>. Nothing sent.
